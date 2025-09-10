@@ -30,22 +30,26 @@ Perfect for presenting technical capabilities in interviews or client meetings.
 ## 📦 Installation
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd vue-weather-dashboard
    ```
 
 2. **Install dependencies**
+
    ```bash
    npm install
    ```
 
 3. **Get OpenWeatherMap API Key**
+
    - Sign up at [OpenWeatherMap](https://openweathermap.org/api)
    - Get your free API key
    - Replace the API key in `src/services/weatherService.js`
 
 4. **Run the development server**
+
    ```bash
    npm run dev
    ```
@@ -85,30 +89,35 @@ src/
 ## 🎯 Key Features Demonstration
 
 ### Vue.js Competence
+
 - Composition API usage
 - Component architecture
 - Reactive state management
 - Event handling and props
 
 ### API Integration
+
 - Async/await patterns
 - Error handling
 - HTTP requests with Axios
 - Data transformation
 
 ### Internationalization
+
 - Vue I18n implementation
 - Dynamic language switching
 - Localized date formatting
 - Cultural awareness
 
 ### Responsive Design
+
 - Mobile-first approach
 - Tailwind CSS utilities
 - Glass morphism effects
 - Smooth animations
 
 ### Error Handling
+
 - Network error management
 - User-friendly error messages
 - Loading states
@@ -121,7 +130,7 @@ The project uses OpenWeatherMap API. To use your own API key:
 1. Open `src/services/weatherService.js`
 2. Replace the `API_KEY` constant with your key:
    ```javascript
-   const API_KEY = 'your-api-key-here'
+   const API_KEY = "your-api-key-here";
    ```
 
 ## 📱 Browser Support
@@ -146,6 +155,7 @@ This project is open source and available under the [MIT License](LICENSE).
 ## 🎉 Interview Presentation
 
 This project demonstrates:
+
 - **Technical Skills**: Vue.js, modern JavaScript, API integration
 - **Attention to Detail**: Error handling, loading states, responsive design
 - **Cultural Awareness**: Multilingual support for international teams
