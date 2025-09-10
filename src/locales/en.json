@@ -11,7 +11,16 @@
     "windSpeed": "Wind Speed",
     "feelsLike": "Feels like",
     "pressure": "Pressure",
-    "visibility": "Visibility"
+    "visibility": "Visibility",
+    "windDirection": "Wind Direction",
+    "enhancedWeatherDetails": "Enhanced Weather Details",
+    "uvIndex": "UV Index",
+    "dewPoint": "Dew Point",
+    "cloudCover": "Cloud Cover",
+    "windGust": "Wind Gust",
+    "sunrise": "Sunrise",
+    "sunset": "Sunset",
+    "weatherAlerts": "Weather Alerts"
   },
   "forecast": {
     "title": "3-Day Forecast",
@@ -52,5 +61,12 @@
     "fri": "Fri",
     "sat": "Sat",
     "sun": "Sun"
+  },
+  "uvIndex": {
+    "low": "Low",
+    "moderate": "Moderate",
+    "high": "High",
+    "veryhigh": "Very High",
+    "extreme": "Extreme"
   }
 }

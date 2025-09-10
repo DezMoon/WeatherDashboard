@@ -11,7 +11,16 @@
     "windSpeed": "Windgeschwindigkeit",
     "feelsLike": "Gefühlt wie",
     "pressure": "Luftdruck",
-    "visibility": "Sichtweite"
+    "visibility": "Sichtweite",
+    "windDirection": "Windrichtung",
+    "enhancedWeatherDetails": "Erweiterte Wetterdetails",
+    "uvIndex": "UV-Index",
+    "dewPoint": "Taupunkt",
+    "cloudCover": "Bewölkung",
+    "windGust": "Windböen",
+    "sunrise": "Sonnenaufgang",
+    "sunset": "Sonnenuntergang",
+    "weatherAlerts": "Wetterwarnungen"
   },
   "forecast": {
     "title": "3-Tage-Vorhersage",
@@ -52,5 +61,12 @@
     "fri": "Fr",
     "sat": "Sa",
     "sun": "So"
+  },
+  "uvIndex": {
+    "low": "Niedrig",
+    "moderate": "Mäßig",
+    "high": "Hoch",
+    "veryhigh": "Sehr hoch",
+    "extreme": "Extrem"
   }
 }

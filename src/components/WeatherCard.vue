@@ -1,5 +1,11 @@
 <template>
   <div class="glass p-6">
+    <div
+      v-if="narrative"
+      class="mb-4 text-center text-white/80 text-sm italic fade-in"
+    >
+      {{ narrative }}
+    </div>
     <div class="text-center mb-6">
       <!-- Location -->
       <h2 class="text-2xl font-bold text-white mb-2">
@@ -67,7 +73,7 @@
       </div>
 
       <div class="text-center p-3 bg-white/5 rounded-lg">
-        <p class="text-white/70 text-sm">Wind Direction</p>
+        <p class="text-white/70 text-sm">{{ $t("weather.windDirection") }}</p>
         <p class="text-white font-semibold">
           {{ getWindDirection(weatherData.wind.deg) }}
         </p>
@@ -78,6 +84,9 @@
 
 <script setup>
 import weatherService from "../services/weatherService";
+import { getWeatherNarrative } from "../services/aiService";
+import { watch, ref } from "vue";
+import { useI18n } from "vue-i18n";
 
 const props = defineProps({
   weatherData: {
@@ -85,6 +94,19 @@ const props = defineProps({
     required: true,
   },
 });
+
+const { locale } = useI18n();
+const narrative = ref("");
+
+const buildNarrative = () => {
+  narrative.value = getWeatherNarrative(props.weatherData, locale.value);
+};
+
+watch(
+  () => [props.weatherData, locale.value],
+  () => buildNarrative(),
+  { immediate: true }
+);
 
 const getWeatherIcon = (iconCode) => {
   return weatherService.getWeatherIcon(iconCode);

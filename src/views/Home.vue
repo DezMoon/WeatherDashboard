@@ -20,6 +20,13 @@
       :weather-data="currentWeather"
     />
 
+    <!-- Enhanced Weather Details -->
+    <EnhancedWeatherCard
+      v-if="currentWeather && !error"
+      :weather-data="currentWeather"
+      :alerts="weatherAlerts"
+    />
+
     <!-- Forecast -->
     <ForecastCard
       v-if="forecast.length > 0 && !error"
@@ -34,6 +41,7 @@ import { useI18n } from "vue-i18n";
 import SearchBar from "../components/SearchBar.vue";
 import WeatherCard from "../components/WeatherCard.vue";
 import ForecastCard from "../components/ForecastCard.vue";
+import EnhancedWeatherCard from "../components/EnhancedWeatherCard.vue";
 import weatherService from "../services/weatherService";
 
 const { t } = useI18n();
@@ -41,10 +49,51 @@ const { t } = useI18n();
 const isLoading = ref(false);
 const currentWeather = ref(null);
 const forecast = ref([]);
+const weatherAlerts = ref([]);
 const error = ref(null);
+const lastCity = ref(localStorage.getItem("weather:lastCity") || "Berlin");
+
+// Simple in-memory cache keyed by city for current session
+const cache = new Map();
+
+const persistState = (city) => {
+  localStorage.setItem("weather:lastCity", city);
+  try {
+    localStorage.setItem(
+      "weather:lastData",
+      JSON.stringify({
+        currentWeather: currentWeather.value,
+        forecast: forecast.value,
+        alerts: weatherAlerts.value,
+        ts: Date.now(),
+      })
+    );
+  } catch (_) {}
+};
+
+const restoreLastData = () => {
+  try {
+    const raw = localStorage.getItem("weather:lastData");
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    currentWeather.value = parsed.currentWeather;
+    forecast.value = parsed.forecast || [];
+    weatherAlerts.value = parsed.alerts || [];
+  } catch (_) {}
+};
 
 const handleSearch = async (city) => {
-  if (!city.trim()) return;
+  if (!city || !city.trim()) return;
+  lastCity.value = city.trim();
+
+  // Serve from cache if present (valid for 5 minutes)
+  const cached = cache.get(lastCity.value);
+  if (cached && Date.now() - cached.ts < 5 * 60 * 1000) {
+    currentWeather.value = cached.currentWeather;
+    forecast.value = cached.forecast;
+    weatherAlerts.value = cached.alerts;
+    return; // no loading state change to keep UI snappy
+  }
 
   isLoading.value = true;
   error.value = null;
@@ -61,10 +110,31 @@ const handleSearch = async (city) => {
     // Process forecast data to get next 3 days
     const dailyForecasts = processForecastData(forecastData);
     forecast.value = dailyForecasts;
+
+    // Try to get weather alerts (optional - may fail if API key doesn't support it)
+    try {
+      const alerts = await weatherService.getWeatherAlerts(city);
+      weatherAlerts.value = alerts;
+    } catch (alertError) {
+      weatherAlerts.value = [];
+    }
+
+    cache.set(lastCity.value, {
+      currentWeather: currentWeather.value,
+      forecast: forecast.value,
+      alerts: weatherAlerts.value,
+      ts: Date.now(),
+    });
+    persistState(lastCity.value);
   } catch (err) {
     error.value = err.message;
     currentWeather.value = null;
     forecast.value = [];
+    weatherAlerts.value = [];
+    // Try offline restore if network error
+    if (err.message === "NETWORK_ERROR") {
+      restoreLastData();
+    }
   } finally {
     isLoading.value = false;
   }
@@ -82,10 +152,19 @@ const handleCurrentLocation = async () => {
     const forecastData = await weatherService.getForecast(weatherData.name);
     const dailyForecasts = processForecastData(forecastData);
     forecast.value = dailyForecasts;
+
+    // Try to get weather alerts
+    try {
+      const alerts = await weatherService.getWeatherAlerts(weatherData.name);
+      weatherAlerts.value = alerts;
+    } catch (alertError) {
+      weatherAlerts.value = [];
+    }
   } catch (err) {
     error.value = err.message;
     currentWeather.value = null;
     forecast.value = [];
+    weatherAlerts.value = [];
   } finally {
     isLoading.value = false;
   }
@@ -114,6 +193,8 @@ const getErrorMessage = (errorCode) => {
       return t("errors.cityNotFound");
     case "NETWORK_ERROR":
       return t("errors.networkError");
+    case "API_KEY_INVALID":
+      return "Invalid API key. Please check your OpenWeatherMap API key.";
     case "LOCATION_ACCESS_DENIED":
       return "Location access denied. Please search for a city manually.";
     case "GEOLOCATION_NOT_SUPPORTED":
@@ -125,6 +206,10 @@ const getErrorMessage = (errorCode) => {
 
 // Load default city on component mount
 onMounted(() => {
-  handleSearch("Berlin");
+  if (lastCity.value) {
+    // Attempt instant restore while fresh data loads
+    restoreLastData();
+    handleSearch(lastCity.value);
+  }
 });
 </script>

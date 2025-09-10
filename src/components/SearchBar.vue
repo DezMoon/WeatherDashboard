@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, watch } from "vue";
 
 const props = defineProps({
   isLoading: {
@@ -54,6 +54,21 @@ const props = defineProps({
 const emit = defineEmits(["search", "current-location"]);
 
 const searchQuery = ref("");
+const autoSearchEnabled = ref(true); // future setting toggle
+
+// Debounce user typing to auto-trigger search (improves UX & reduces API calls)
+let debounceTimer;
+watch(
+  () => searchQuery.value,
+  (val) => {
+    if (!autoSearchEnabled.value) return;
+    clearTimeout(debounceTimer);
+    if (!val.trim()) return;
+    debounceTimer = setTimeout(() => {
+      handleSearch();
+    }, 600);
+  }
+);
 
 const handleSearch = () => {
   if (!searchQuery.value.trim() || props.isLoading) return;
