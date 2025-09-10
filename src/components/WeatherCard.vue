@@ -1,0 +1,99 @@
+<template>
+  <div class="glass p-6">
+    <div class="text-center mb-6">
+      <!-- Location -->
+      <h2 class="text-2xl font-bold text-white mb-2">
+        {{ weatherData.name }}, {{ weatherData.sys.country }}
+      </h2>
+      
+      <!-- Weather Icon and Description -->
+      <div class="flex items-center justify-center space-x-4 mb-4">
+        <span class="weather-icon">
+          {{ getWeatherIcon(weatherData.weather[0].icon) }}
+        </span>
+        <div class="text-left">
+          <p class="text-3xl font-bold text-white">
+            {{ Math.round(weatherData.main.temp) }}{{ $t('units.celsius') }}
+          </p>
+          <p class="text-white/80 capitalize">
+            {{ weatherData.weather[0].description }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weather Details Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <!-- Feels Like -->
+      <div class="text-center p-3 bg-white/10 rounded-lg backdrop-blur-sm">
+        <p class="text-white/70 text-sm">{{ $t('weather.feelsLike') }}</p>
+        <p class="text-white font-semibold text-lg">
+          {{ Math.round(weatherData.main.feels_like) }}{{ $t('units.celsius') }}
+        </p>
+      </div>
+
+      <!-- Humidity -->
+      <div class="text-center p-3 bg-white/10 rounded-lg backdrop-blur-sm">
+        <p class="text-white/70 text-sm">{{ $t('weather.humidity') }}</p>
+        <p class="text-white font-semibold text-lg">
+          {{ weatherData.main.humidity }}%
+        </p>
+      </div>
+
+      <!-- Wind Speed -->
+      <div class="text-center p-3 bg-white/10 rounded-lg backdrop-blur-sm">
+        <p class="text-white/70 text-sm">{{ $t('weather.windSpeed') }}</p>
+        <p class="text-white font-semibold text-lg">
+          {{ Math.round(weatherData.wind.speed * 3.6) }} {{ $t('units.kmh') }}
+        </p>
+      </div>
+
+      <!-- Pressure -->
+      <div class="text-center p-3 bg-white/10 rounded-lg backdrop-blur-sm">
+        <p class="text-white/70 text-sm">{{ $t('weather.pressure') }}</p>
+        <p class="text-white font-semibold text-lg">
+          {{ weatherData.main.pressure }} {{ $t('units.hpa') }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Additional Info -->
+    <div class="mt-4 grid grid-cols-2 gap-4" v-if="weatherData.visibility">
+      <div class="text-center p-3 bg-white/5 rounded-lg">
+        <p class="text-white/70 text-sm">{{ $t('weather.visibility') }}</p>
+        <p class="text-white font-semibold">
+          {{ Math.round(weatherData.visibility / 1000) }} {{ $t('units.km') }}
+        </p>
+      </div>
+      
+      <div class="text-center p-3 bg-white/5 rounded-lg">
+        <p class="text-white/70 text-sm">Wind Direction</p>
+        <p class="text-white font-semibold">
+          {{ getWindDirection(weatherData.wind.deg) }}
+        </p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import weatherService from '../services/weatherService'
+
+const props = defineProps({
+  weatherData: {
+    type: Object,
+    required: true
+  }
+})
+
+const getWeatherIcon = (iconCode) => {
+  return weatherService.getWeatherIcon(iconCode)
+}
+
+const getWindDirection = (degrees) => {
+  const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE',
+                     'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+  const index = Math.round(degrees / 22.5) % 16
+  return directions[index]
+}
+</script>

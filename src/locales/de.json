@@ -1,0 +1,56 @@
+{
+  "title": "Wetter Dashboard",
+  "search": {
+    "placeholder": "Stadt eingeben...",
+    "button": "Suchen",
+    "loading": "Suche..."
+  },
+  "weather": {
+    "temperature": "Temperatur",
+    "humidity": "Luftfeuchtigkeit",
+    "windSpeed": "Windgeschwindigkeit",
+    "feelsLike": "Gefühlt wie",
+    "pressure": "Luftdruck",
+    "visibility": "Sichtweite"
+  },
+  "forecast": {
+    "title": "3-Tage-Vorhersage",
+    "today": "Heute",
+    "tomorrow": "Morgen"
+  },
+  "errors": {
+    "cityNotFound": "Stadt nicht gefunden. Bitte erneut versuchen.",
+    "networkError": "Wetterdaten können nicht abgerufen werden. Bitte Verbindung prüfen.",
+    "generalError": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+  },
+  "language": {
+    "english": "Englisch",
+    "german": "Deutsch"
+  },
+  "units": {
+    "celsius": "°C",
+    "fahrenheit": "°F",
+    "kmh": "km/h",
+    "mph": "mph",
+    "hpa": "hPa",
+    "km": "km"
+  },
+  "days": {
+    "monday": "Montag",
+    "tuesday": "Dienstag",
+    "wednesday": "Mittwoch",
+    "thursday": "Donnerstag",
+    "friday": "Freitag",
+    "saturday": "Samstag",
+    "sunday": "Sonntag"
+  },
+  "daysShort": {
+    "mon": "Mo",
+    "tue": "Di",
+    "wed": "Mi",
+    "thu": "Do",
+    "fri": "Fr",
+    "sat": "Sa",
+    "sun": "So"
+  }
+}

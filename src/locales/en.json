@@ -1,0 +1,56 @@
+{
+  "title": "Weather Dashboard",
+  "search": {
+    "placeholder": "Enter city name...",
+    "button": "Search",
+    "loading": "Searching..."
+  },
+  "weather": {
+    "temperature": "Temperature",
+    "humidity": "Humidity",
+    "windSpeed": "Wind Speed",
+    "feelsLike": "Feels like",
+    "pressure": "Pressure",
+    "visibility": "Visibility"
+  },
+  "forecast": {
+    "title": "3-Day Forecast",
+    "today": "Today",
+    "tomorrow": "Tomorrow"
+  },
+  "errors": {
+    "cityNotFound": "City not found. Please try again.",
+    "networkError": "Unable to fetch weather data. Please check your connection.",
+    "generalError": "Something went wrong. Please try again."
+  },
+  "language": {
+    "english": "English",
+    "german": "German"
+  },
+  "units": {
+    "celsius": "°C",
+    "fahrenheit": "°F",
+    "kmh": "km/h",
+    "mph": "mph",
+    "hpa": "hPa",
+    "km": "km"
+  },
+  "days": {
+    "monday": "Monday",
+    "tuesday": "Tuesday",
+    "wednesday": "Wednesday",
+    "thursday": "Thursday",
+    "friday": "Friday",
+    "saturday": "Saturday",
+    "sunday": "Sunday"
+  },
+  "daysShort": {
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat",
+    "sun": "Sun"
+  }
+}
