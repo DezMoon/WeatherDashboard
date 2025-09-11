@@ -158,9 +158,7 @@ Project upgraded to Tailwind CSS v4+. Utilities and custom layers live in `src/s
 
 This project is open source and available under the [MIT License](LICENSE).
 
-## 🎉 Interview Presentation
-
-This project demonstrates:
+## This project demonstrates:
 
 - **Technical Skills**: Vue.js, modern JavaScript, API integration
 - **Attention to Detail**: Error handling, loading states, responsive design
