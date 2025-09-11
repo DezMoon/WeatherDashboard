@@ -4,7 +4,24 @@
       {{ $t("weather.enhancedWeatherDetails") }}
     </h3>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div
+      v-if="loading"
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
+      aria-busy="true"
+    >
+      <div
+        v-for="n in 4"
+        :key="n"
+        class="bg-white/10 rounded-lg p-4 backdrop-blur-sm space-y-3 animate-pulse"
+      >
+        <SkeletonBlock base-class="h-5 w-5 mx-auto rounded" />
+        <SkeletonBlock base-class="h-3 w-20 mx-auto" />
+        <SkeletonBlock base-class="h-4 w-12 mx-auto" />
+        <SkeletonBlock base-class="h-3 w-16 mx-auto" />
+      </div>
+    </div>
+
+    <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <!-- UV Index -->
       <div
         v-if="weatherData.uvi !== undefined"
@@ -129,6 +146,8 @@
 <script setup>
 import { useI18n } from "vue-i18n";
 import weatherService from "../services/weatherService";
+import { computed } from "vue";
+import SkeletonBlock from "./SkeletonBlock.vue";
 
 const { t, locale } = useI18n();
 
@@ -143,9 +162,12 @@ const props = defineProps({
   },
 });
 
-const getUVDescription = (uvIndex) => {
-  return weatherService.getUVIndexDescription(uvIndex);
-};
+const getUVDescription = (uvIndex) =>
+  weatherService.getUVIndexDescription(uvIndex);
+
+const loading = computed(
+  () => !props.weatherData || Object.keys(props.weatherData).length === 0
+);
 
 const formatTime = (timestamp) => {
   const d = new Date(timestamp * 1000);

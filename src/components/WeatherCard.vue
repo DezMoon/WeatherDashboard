@@ -1,10 +1,19 @@
 <template>
   <div class="glass p-6">
     <div
-      v-if="narrative"
-      class="mb-4 text-center text-white/80 text-sm italic fade-in"
+      class="mb-4 text-center text-white/80 text-sm italic fade-in min-h-[1rem]"
+      aria-busy="true"
     >
-      {{ narrative }}
+      <template v-if="!narrativeLoading && narrative">
+        {{ narrative }}
+      </template>
+      <template v-else>
+        <div class="flex justify-center">
+          <div
+            class="h-4 w-3/4 md:w-1/2 rounded bg-white/10 relative overflow-hidden skeleton-shimmer"
+          ></div>
+        </div>
+      </template>
     </div>
     <div class="text-center mb-6">
       <!-- Location -->
@@ -97,6 +106,7 @@ const props = defineProps({
 
 const { locale, t } = useI18n();
 const narrative = ref("");
+const narrativeLoading = ref(false);
 const unitSystem = ref(localStorage.getItem("weather:units") || "metric");
 
 const updateUnits = (e) => {
@@ -112,13 +122,29 @@ onBeforeUnmount(() => {
   window.removeEventListener("weather:units-updated", updateUnits);
 });
 
-const buildNarrative = () => {
-  narrative.value = getWeatherNarrative(props.weatherData, locale.value);
+let narrativeReqId = 0;
+const buildNarrative = async () => {
+  if (!props.weatherData) return;
+  const myId = ++narrativeReqId;
+  narrativeLoading.value = true;
+  narrative.value = ""; // clear previous while loading new
+  try {
+    const text = await getWeatherNarrative(props.weatherData, locale.value);
+    if (myId === narrativeReqId) {
+      narrative.value = text;
+    }
+  } catch (e) {
+    if (myId === narrativeReqId) narrative.value = ""; // fail silent
+  } finally {
+    if (myId === narrativeReqId) narrativeLoading.value = false;
+  }
 };
 
 watch(
   () => [props.weatherData, locale.value],
-  () => buildNarrative(),
+  () => {
+    buildNarrative();
+  },
   { immediate: true }
 );
 
@@ -170,3 +196,24 @@ const windUnitLabel = computed(() =>
   unitSystem.value === "metric" ? t("units.kmh") : t("units.mph")
 );
 </script>
+
+<style scoped>
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.35) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmer 1.2s infinite;
+}
+</style>

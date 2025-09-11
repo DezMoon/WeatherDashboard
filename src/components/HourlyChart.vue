@@ -1,10 +1,37 @@
 <template>
   <div class="glass p-6" v-if="hourly && hourly.length">
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="text-lg font-semibold text-white">
-        {{ $t ? $t("weather.hourly") || "Hourly" : "Hourly" }}
-      </h3>
-      <div class="text-xs text-white/60" v-if="unitLabel">{{ unitLabel }}</div>
+    <div class="flex items-center justify-between mb-4 gap-4">
+      <div class="flex items-center gap-3">
+        <h3 class="text-lg font-semibold text-white">
+          {{ $t ? $t("weather.hourly") || "Hourly" : "Hourly" }}
+        </h3>
+        <span
+          class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-white/70 uppercase tracking-wider"
+        >
+          {{ windowLabel }}
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="text-xs text-white/60" v-if="unitLabel">
+          {{ unitLabel }}
+        </div>
+        <button
+          class="nav-btn"
+          @click="shiftWindow(-1)"
+          :disabled="!canShiftLeft"
+          title="Prev hour"
+        >
+          ◀
+        </button>
+        <button
+          class="nav-btn"
+          @click="shiftWindow(1)"
+          :disabled="!canShiftRight"
+          title="Next hour"
+        >
+          ▶
+        </button>
+      </div>
     </div>
     <div class="chart-wrapper">
       <canvas ref="canvasEl"></canvas>
@@ -28,9 +55,34 @@ try {
 const props = defineProps({
   hourly: { type: Array, default: () => [] },
   timezoneOffset: { type: Number, default: 0 }, // seconds offset from UTC
-  // hoursAhead & hoursBehind to control window size (can be tuned later)
   hoursAhead: { type: Number, default: 10 },
   hoursBehind: { type: Number, default: 3 },
+  maxBehind: { type: Number, default: 12 },
+  maxAhead: { type: Number, default: 36 },
+});
+
+// Window offset (positive = move forward in time relative to centered window)
+const windowOffset = ref(0);
+
+const shiftWindow = (delta) => {
+  windowOffset.value += delta;
+  // clamp
+  const minOffset = -props.maxBehind + props.hoursBehind; // how far left user can scroll
+  const maxOffset = props.maxAhead - props.hoursAhead; // how far right
+  if (windowOffset.value < minOffset) windowOffset.value = minOffset;
+  if (windowOffset.value > maxOffset) windowOffset.value = maxOffset;
+};
+
+const canShiftLeft = computed(
+  () => windowOffset.value > -props.maxBehind + props.hoursBehind
+);
+const canShiftRight = computed(
+  () => windowOffset.value < props.maxAhead - props.hoursAhead
+);
+
+const windowLabel = computed(() => {
+  const total = props.hoursBehind + 1 + props.hoursAhead;
+  return total + "H";
 });
 
 const canvasEl = ref(null);
@@ -87,26 +139,47 @@ const buildGradient = (ctx) => {
 };
 
 const render = async () => {
-  if (isRendering) return; // prevent re-entry if Chart triggers a resize mid-build
+  if (isRendering) return;
   if (!canvasEl.value || !props.hourly.length) return;
   isRendering = true;
   const { Chart } = await import("chart.js/auto");
-  // Determine current target local time in the city's timezone.
-  const nowUtcMs = Date.now();
-  const cityNowMs = nowUtcMs + props.timezoneOffset * 1000 - new Date().getTimezoneOffset() * 60000; // adjust from local to city time
 
-  // Find the index of the first hour >= city current hour
+  // Determine city-local 'now'
+  const nowUtcMs = Date.now();
+  const localTzOffsetMs = new Date().getTimezoneOffset() * 60000; // minutes -> ms
+  const cityNowMs =
+    nowUtcMs + props.timezoneOffset * 1000 + localTzOffsetMs * -1;
+
+  // Nearest current hour index
   let currentIndex = props.hourly.findIndex(
-    (h) => h.dt * 1000 >= cityNowMs - 30 * 60 * 1000 // allow half-hour tolerance
+    (h) => h.dt * 1000 >= cityNowMs - 30 * 60 * 1000
   );
   if (currentIndex === -1) currentIndex = 0;
 
-  const start = Math.max(0, currentIndex - props.hoursBehind);
-  const end = Math.min(props.hourly.length, currentIndex + props.hoursAhead);
+  // Window bounds with user shifting
+  let start = Math.max(
+    0,
+    currentIndex - props.hoursBehind + windowOffset.value
+  );
+  let end = Math.min(
+    props.hourly.length,
+    currentIndex + props.hoursAhead + windowOffset.value
+  );
+  const targetWindowSize = props.hoursBehind + props.hoursAhead + 1;
+  if (end - start < targetWindowSize) {
+    const needed = targetWindowSize - (end - start);
+    start = Math.max(0, start - needed);
+  }
   const windowHours = props.hourly.slice(start, end);
+  const currentHourIndexInWindow = windowHours.findIndex(
+    (h) => h.dt === props.hourly[currentIndex]?.dt
+  );
 
   const labels = windowHours.map((h) => {
-    const d = new Date(h.dt * 1000 + (props.timezoneOffset - (new Date().getTimezoneOffset() * 60)) * 1000);
+    const d = new Date(
+      h.dt * 1000 +
+        (props.timezoneOffset - new Date().getTimezoneOffset() * 60) * 1000
+    );
     try {
       return d.toLocaleTimeString(locale.value === "de" ? "de-DE" : "en-US", {
         hour: "2-digit",
@@ -116,10 +189,35 @@ const render = async () => {
     }
   });
   const temps = windowHours.map((h) => Math.round(convertTemp(h.temp)));
+  const pops = windowHours.map((h) =>
+    h.pop != null ? Math.round(h.pop * 100) : 0
+  );
+
+  const ctx = canvasEl.value.getContext("2d");
+  const gradient = buildGradient(ctx);
+
+  const nowLinePlugin = {
+    id: "nowLine",
+    afterDraw(chart) {
+      if (currentHourIndexInWindow < 0) return;
+      const meta = chart.getDatasetMeta(0);
+      const point = meta.data[currentHourIndexInWindow];
+      if (!point) return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(point.x, chart.chartArea.top);
+      ctx.lineTo(point.x, chart.chartArea.bottom);
+      ctx.stroke();
+      ctx.restore();
+    },
+  };
+
   if (!chartInstance) {
-    const ctx = canvasEl.value.getContext("2d");
-    const gradient = buildGradient(ctx);
-  chartInstance = new Chart(ctx, {
+    chartInstance = new Chart(ctx, {
       type: "line",
       data: {
         labels,
@@ -137,13 +235,23 @@ const render = async () => {
             pointBorderWidth: 1,
             pointBorderColor: "#fff",
             borderWidth: 3,
+            yAxisID: "y",
+          },
+          {
+            type: "bar",
+            label: t("weather.precip") || "Precip (%)",
+            data: pops,
+            backgroundColor: "rgba(147,197,253,0.35)",
+            borderRadius: 4,
+            maxBarThickness: 18,
+            yAxisID: "y2",
           },
         ],
       },
       options: {
         responsive: true,
         maintainAspectRatio: true,
-        aspectRatio: 3.2, // width / height ratio
+        aspectRatio: 3.2,
         interaction: { intersect: false, mode: "index" },
         animation: { duration: 300 },
         plugins: {
@@ -153,7 +261,11 @@ const render = async () => {
             titleColor: "#fff",
             bodyColor: "#fff",
             callbacks: {
-              label: (ctx) => `${ctx.parsed.y} ${unitLabel.value}`,
+              label: (ctx) => {
+                if (ctx.dataset.yAxisID === "y")
+                  return `${ctx.parsed.y} ${unitLabel.value}`;
+                return `${ctx.parsed.y}%`;
+              },
             },
           },
         },
@@ -174,18 +286,31 @@ const render = async () => {
                 : "rgba(0,0,0,0.08)",
             },
           },
+          y2: {
+            position: "right",
+            ticks: {
+              color: "#ffffff99",
+              callback: (v) => v + "%",
+              font: { size: 10 },
+            },
+            grid: { display: false },
+            suggestedMax: 100,
+            suggestedMin: 0,
+          },
         },
       },
+      plugins: [nowLinePlugin],
     });
   } else {
-    // Update existing chart (avoid destroy-create cycle that may cause resize loops)
-  chartInstance.data.labels = labels;
-  chartInstance.data.datasets[0].data = temps;
+    chartInstance.data.labels = labels;
+    chartInstance.data.datasets[0].data = temps;
+    chartInstance.data.datasets[1].data = pops;
     chartInstance.data.datasets[0].borderColor = isDark.value
       ? "#60a5fa"
       : "#2563eb";
-    const ctx = chartInstance.ctx;
-    chartInstance.data.datasets[0].backgroundColor = buildGradient(ctx);
+    chartInstance.data.datasets[0].backgroundColor = buildGradient(
+      chartInstance.ctx
+    );
     chartInstance.update();
   }
   isRendering = false;
@@ -195,10 +320,13 @@ onMounted(render);
 
 // Single reactive effect: any dependency change triggers update without stacking multiple watchers
 watchEffect(() => {
-  // dependencies used: props.hourly, isDark.value, locale.value, unitSystem.value
-  if (props.hourly && props.hourly.length) {
-    render();
-  }
+  // dependencies referenced here so effect triggers: props.hourly, isDark, locale, unitSystem, windowOffset
+  void props.hourly.length; // ensure dependency tracking for array length
+  void isDark.value;
+  void locale.value;
+  void unitSystem.value;
+  void windowOffset.value;
+  if (props.hourly && props.hourly.length) render();
 });
 
 onBeforeUnmount(() => {
