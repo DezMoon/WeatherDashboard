@@ -75,7 +75,11 @@
     />
 
     <!-- Hourly Chart -->
-    <HourlyChart v-if="hourly.length && !error" :hourly="hourly" />
+    <HourlyChart
+      v-if="hourly.hours && hourly.hours.length && !error"
+      :hourly="hourly.hours"
+      :timezone-offset="hourly.timezoneOffset"
+    />
   </div>
 </template>
 
@@ -95,7 +99,7 @@ const isLoading = ref(false);
 const currentWeather = ref(null);
 const forecast = ref([]);
 const weatherAlerts = ref([]);
-const hourly = ref([]);
+const hourly = ref({ hours: [], timezoneOffset: 0 });
 const error = ref(null);
 const lastCity = ref(localStorage.getItem("weather:lastCity") || "Berlin");
 const apiKeyMissing = ref(
@@ -171,9 +175,9 @@ const handleSearch = async (city) => {
 
     // Hourly forecast (non-blocking)
     weatherService
-      .getHourlyForecast(city, 24)
+      .getHourlyForecast(city, 48)
       .then((h) => (hourly.value = h))
-      .catch(() => (hourly.value = []));
+      .catch(() => (hourly.value = { hours: [], timezoneOffset: 0 }));
 
     cache.set(lastCity.value, {
       currentWeather: currentWeather.value,
@@ -218,9 +222,9 @@ const handleCurrentLocation = async () => {
     }
 
     weatherService
-      .getHourlyForecast(weatherData.name, 24)
+      .getHourlyForecast(weatherData.name, 48)
       .then((h) => (hourly.value = h))
-      .catch(() => (hourly.value = []));
+      .catch(() => (hourly.value = { hours: [], timezoneOffset: 0 }));
   } catch (err) {
     error.value = err.message;
     currentWeather.value = null;

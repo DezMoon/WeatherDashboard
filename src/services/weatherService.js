@@ -280,8 +280,10 @@ class WeatherService {
         coordinates.lat,
         coordinates.lon
       );
-
-      return weatherData.hourly.slice(0, hours);
+      return {
+        hours: weatherData.hourly.slice(0, hours),
+        timezoneOffset: weatherData.timezone_offset || 0,
+      };
     } catch (error) {
       throw error;
     }

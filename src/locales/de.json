@@ -20,7 +20,8 @@
     "windGust": "Windböen",
     "sunrise": "Sonnenaufgang",
     "sunset": "Sonnenuntergang",
-    "weatherAlerts": "Wetterwarnungen"
+    "weatherAlerts": "Wetterwarnungen",
+    "hourly": "Stündlich"
   },
   "forecast": {
     "title": "3-Tage-Vorhersage",
