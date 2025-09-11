@@ -55,6 +55,14 @@
             <span v-else-if="themeMode === 'dark'">🌙</span>
             <span v-else>☀️</span>
           </button>
+          <!-- Runtime API Key Config -->
+          <button
+            @click="showKeyModal = true"
+            class="px-3 py-1 rounded text-sm font-medium transition-colors text-white hover:bg-white/20 border border-white/20"
+            title="Set API Key"
+          >
+            🔑
+          </button>
         </div>
       </div>
     </header>
@@ -74,6 +82,51 @@
         </p>
       </div>
     </footer>
+
+    <!-- API Key Modal -->
+    <div
+      v-if="showKeyModal"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+    >
+      <div class="bg-slate-800 text-white rounded-lg shadow-xl w-full max-w-md p-6 space-y-4 relative">
+        <h2 class="text-lg font-semibold flex items-center gap-2">
+          🔑 <span>OpenWeather API Key</span>
+        </h2>
+        <p class="text-sm text-white/70 leading-relaxed">
+          Enter your OpenWeather key. Stored locally (localStorage) and used immediately without redeploy. This overrides build-time env unless cleared.
+        </p>
+        <input
+          v-model="apiKeyInput"
+          type="text"
+          placeholder="VITE_OPENWEATHER_API_KEY"
+          class="w-full px-3 py-2 rounded bg-white/10 border border-white/20 focus:outline-none focus:ring-2 focus:ring-blue-400 text-sm tracking-wider"
+        />
+        <div class="flex items-center justify-between text-xs text-white/50">
+          <span v-if="savedKeyTruncated">Saved: {{ savedKeyTruncated }}</span>
+          <button
+            v-if="savedKey"
+            class="hover:text-red-300"
+            @click="clearKey"
+          >Remove</button>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button
+            class="px-3 py-1 text-sm rounded bg-white/10 hover:bg-white/20"
+            @click="closeModal"
+          >Cancel</button>
+          <button
+            class="px-3 py-1 text-sm rounded bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="!apiKeyInput.trim()"
+            @click="saveKey"
+          >Save</button>
+        </div>
+        <button
+          class="absolute top-2 right-2 text-white/50 hover:text-white"
+          @click="closeModal"
+          aria-label="Close"
+        >✕</button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -94,6 +147,37 @@ const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
 const isDark = ref(false); // derived
 
 const { locale } = useI18n();
+
+// Runtime API key modal state
+const showKeyModal = ref(false);
+const apiKeyInput = ref("");
+const savedKey = localStorage.getItem("weather:apiKey") || "";
+if (savedKey) apiKeyInput.value = savedKey;
+
+const savedKeyTruncated = computed(() => {
+  if (!savedKey) return "";
+  if (savedKey.length <= 8) return savedKey;
+  return savedKey.slice(0, 4) + "…" + savedKey.slice(-2);
+});
+
+const saveKey = () => {
+  const v = apiKeyInput.value.trim();
+  if (!v) return;
+  localStorage.setItem("weather:apiKey", v);
+  // Soft feedback via event (optional consumers can refetch)
+  window.dispatchEvent(new CustomEvent("weather:apiKey-updated"));
+  closeModal();
+  // Immediate reload ensures any early service calls re-evaluate
+  location.reload();
+};
+const clearKey = () => {
+  localStorage.removeItem("weather:apiKey");
+  apiKeyInput.value = "";
+  window.dispatchEvent(new CustomEvent("weather:apiKey-updated"));
+  closeModal();
+  location.reload();
+};
+const closeModal = () => (showKeyModal.value = false);
 
 const toggleLanguage = (lang) => {
   locale.value = lang;
