@@ -3,14 +3,25 @@ import axios from "axios";
 // Centralized dynamic API key retrieval so changes (or debugging overrides) reflect without rebuild.
 // Supports temporary override via URL query param ?apiKey= for local debugging ONLY (not persisted).
 function _resolveApiKey() {
-  // 1. URL override (debug only)
+  // 1. URL override (?apiKey=) – highest priority, transient
   try {
     const urlOverride = new URL(window.location.href).searchParams.get(
       "apiKey"
     );
     if (urlOverride) return urlOverride.trim();
   } catch (_) {}
-  // 2. Vite env variable
+  // 2. LocalStorage (user-entered runtime key, optional manual persistence)
+  try {
+    const stored = localStorage.getItem("weather:apiKey");
+    if (stored) return stored.trim();
+  } catch (_) {}
+  // 3. Global runtime config injection (e.g., set in index.html before bundle) window.__APP_CONFIG.openweatherApiKey
+  try {
+    if (window.__APP_CONFIG?.openweatherApiKey) {
+      return String(window.__APP_CONFIG.openweatherApiKey).trim();
+    }
+  } catch (_) {}
+  // 4. Vite build-time env variable
   try {
     if (typeof import.meta === "object" && "env" in import.meta) {
       if (import.meta.env?.VITE_OPENWEATHER_API_KEY) {
@@ -18,7 +29,7 @@ function _resolveApiKey() {
       }
     }
   } catch (_) {}
-  // 3. Nothing found
+  // 5. Nothing found
   return undefined;
 }
 
@@ -28,7 +39,11 @@ function _logMissingKeyOnce() {
     window.__WEATHER_KEY_WARNED__ = true; // avoid noisy repeats
     // eslint-disable-next-line no-console
     console.warn(
-      "[weatherService] Missing VITE_OPENWEATHER_API_KEY. Create .env with VITE_OPENWEATHER_API_KEY=YOUR_KEY then restart dev server (stop & run npm run dev)."
+      `[weatherService] Missing OpenWeather API key. To fix:\n` +
+        `  1. In local dev: create .env with VITE_OPENWEATHER_API_KEY=YOUR_KEY then restart (npm run dev).\n` +
+        `  2. In Vercel: Project Settings > Environment Variables > add VITE_OPENWEATHER_API_KEY (Production + Preview) then redeploy.\n` +
+        `  3. (Temp) Append ?apiKey=YOUR_KEY to the URL or run localStorage.setItem('weather:apiKey','YOUR_KEY').\n` +
+        `  4. (Optional) Inject window.__APP_CONFIG = { openweatherApiKey: 'YOUR_KEY' } before bundle.`
     );
   }
 }
