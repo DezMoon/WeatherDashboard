@@ -1,17 +1,24 @@
-# 🌍 Vue.js Weather Dashboard
+# 🌍 Vue 3 Weather Dashboard
 
-A modern, responsive weather dashboard built with Vue.js 3, featuring multilingual support (English/German) and real-time weather data from OpenWeatherMap API.
+A modern, responsive, timezone‑aware weather dashboard built with Vue 3 + Vite, featuring multilingual support (English / German), dynamic theming, an interactive hourly chart, enhanced metrics, skeleton loading states, and flexible runtime API key management.
 
-## ✨ Features
+## ✨ Key Features
 
-- **🔍 City Search**: Search weather by city name
-- **📍 Current Location**: Get weather for your current location
-- **🌤️ Current Weather**: Temperature, humidity, wind speed, pressure, and more
-- **📅 3-Day Forecast**: Extended weather forecast
-- **🌐 Multilingual**: Switch between English and German
-- **📱 Responsive**: Mobile-first design with Tailwind CSS
-- **⚡ Fast**: Built with Vite for optimal performance
-- **🎨 Modern UI**: Glass morphism design with smooth transitions
+- **🔍 Smart City Search** with debouncing & caching (memory + localStorage)
+- **📍 Current Location** via Geolocation API (graceful fallbacks & errors)
+- **🌤️ Current Conditions Card** + AI-style narrative (placeholder async service)
+- **🧠 Narrative Skeleton** shimmer while text loads
+- **📈 Timezone‑Aware Hourly Chart**: sliding window (past & upcoming hours); scrollable + nav buttons + “now” marker; temperature line with gradient fill; precipitation probability (%) bar overlay (dual y‑axes); dark / light adaptive styling & locale time labels
+- **🗓️ 3‑Day Forecast** (transformed One Call API daily data)
+- **🧩 Enhanced Detail Panel** (UV Index w/ level & color, dew point, cloud cover, wind gust, sunrise/sunset, alerts)
+- **⚠️ Weather Alerts** (if provided by API)
+- **🌓 Theme Cycle**: system → dark → light (persisted) with FOUC prevention
+- **🌐 i18n**: English & German with locale-driven API `lang` param
+- **🧪 Robust Error Codes**: API_KEY_INVALID, CITY_NOT_FOUND, NETWORK_ERROR, etc.
+- **🦴 Skeleton Loaders** for narrative, forecast, enhanced metrics
+- **🔑 Runtime API Key Modal** (override without rebuild) + multiple resolution sources
+- **♻️ Offline Restore**: cached last successful data reused when offline
+- **📦 Tailwind CSS v4.1** + glassmorphism UI
 
 ## 🚀 Live Demo
 
@@ -19,13 +26,16 @@ Perfect for presenting technical capabilities in interviews or client meetings.
 
 ## 🛠️ Tech Stack
 
-- **Vue.js 3** - Progressive JavaScript framework
-- **Vue Router** - Official router for Vue.js
-- **Vue I18n** - Internationalization plugin
-- **Tailwind CSS** - Utility-first CSS framework
-- **Axios** - HTTP client for API requests
-- **Vite** - Next generation frontend tooling
-- **OpenWeatherMap API** - Weather data provider
+| Area         | Tooling                                        |
+| ------------ | ---------------------------------------------- |
+| Framework    | Vue 3 (Composition API)                        |
+| Build        | Vite                                           |
+| Styling      | Tailwind CSS v4.1                              |
+| Charts       | Chart.js (lazy loaded)                         |
+| i18n         | vue-i18n                                       |
+| HTTP         | Axios                                          |
+| Weather Data | OpenWeather One Call 3.0 + Geocoding           |
+| Misc         | LocalStorage caching, runtime config injection |
 
 ## 📦 Installation
 
@@ -42,12 +52,12 @@ Perfect for presenting technical capabilities in interviews or client meetings.
    npm install
    ```
 
-3. **Get OpenWeatherMap API Key**
+3. **Get OpenWeather API Key**
 
-   - Sign up at [OpenWeatherMap](https://openweathermap.org/api)
-   - Copy `.env.example` to `.env`
+   - Sign up at <https://openweathermap.org/api>
+   - Copy `.env.example` → `.env`
    - Add your key: `VITE_OPENWEATHER_API_KEY=YOUR_KEY`
-   - Restart the dev server after adding the file
+   - Restart dev server after adding (Vite only reads env at build time)
 
 4. **Run the development server**
 
@@ -63,29 +73,34 @@ Perfect for presenting technical capabilities in interviews or client meetings.
 
 ## 🌟 Usage
 
-1. **Search by City**: Enter a city name and click "Search"
-2. **Current Location**: Click the 📍 button to use your current location
-3. **Language Toggle**: Switch between EN/DE in the header
-4. **View Details**: See current weather and 3-day forecast
+1. Enter a city and click Search (or press Enter).
+2. Use the 📍 button for current location weather (if permitted).
+3. Switch language (EN/DE) – data refetched with localized descriptions.
+4. Toggle units °C / °F; components update & hourly chart re-renders.
+5. Cycle theme (system → dark → light) from the header.
+6. Open 🔑 to set / override API key at runtime (stored in localStorage).
+7. Scroll or use ◀ ▶ in hourly chart; “now” vertical line shows current local hour for the selected city.
 
-## 🏗️ Project Structure
+## 🏗️ Project Structure (simplified)
 
 ```text
 src/
-├── components/
-│   ├── SearchBar.vue      # Search input and location button
-│   ├── WeatherCard.vue    # Current weather display
-│   └── ForecastCard.vue   # 3-day forecast
-├── locales/
-│   ├── en.json           # English translations
-│   └── de.json           # German translations
-├── services/
-│   └── weatherService.js  # API integration
-├── views/
-│   └── Home.vue          # Main view component
-├── App.vue               # Root component
-├── main.js               # Application entry point
-└── router.js             # Vue Router configuration
+   components/
+      EnhancedWeatherCard.vue   # UV, dew point, clouds, gusts, alerts
+      ForecastCard.vue          # 3‑day forecast (transformed daily)
+      HourlyChart.vue           # Timezone-aware sliding hourly chart
+      SearchBar.vue             # Search + geolocation trigger
+      SkeletonBlock.vue         # Reusable shimmer block
+      WeatherCard.vue           # Current conditions + narrative
+   locales/
+      en.json / de.json         # i18n keys
+   services/
+      weatherService.js         # Key resolution + API adapters
+      aiService.js              # Async narrative placeholder
+   views/
+      Home.vue                  # Data orchestration & caching
+   App.vue                     # Global controls (theme, units, lang, key)
+   main.js                     # Bootstrap + i18n setup
 ```
 
 ## 🎯 Key Features Demonstration
@@ -97,12 +112,12 @@ src/
 - Reactive state management
 - Event handling and props
 
-### API Integration
+### API Integration & Resilience
 
-- Async/await patterns
-- Error handling
-- HTTP requests with Axios
-- Data transformation
+- Central key resolver (URL param, localStorage, window.\_\_APP_CONFIG, Vite env)
+- Unified error codes surfaced to UI
+- Geocoding + One Call 3.0 merging with legacy shape compatibility
+- Caching + offline fallback
 
 ### Internationalization
 
@@ -118,26 +133,29 @@ src/
 - Glass morphism effects
 - Smooth animations
 
-### Error Handling
+### Error Handling & UX
 
-- Network error management
-- User-friendly error messages
-- Loading states
-- Fallback scenarios
+- Distinct error codes mapped to translation keys
+- Skeletons + graceful empty states
+- Runtime key modal & console guidance when key missing
+- “API_KEY_INVALID” fast‑fail before unnecessary calls
 
-## 🌐 API Configuration
+## 🌐 API Key Resolution Order
 
-The project uses OpenWeatherMap API. Create a `.env` file (see `.env.example`) containing:
+1. URL query `?apiKey=...` (temporary / debug)
+2. `localStorage.weather:apiKey` (set via 🔑 modal)
+3. `window.__APP_CONFIG.openweatherApiKey` (injectable in `index.html`)
+4. `import.meta.env.VITE_OPENWEATHER_API_KEY` (build-time)
+5. Otherwise: warning + UI guidance
 
-```bash
-VITE_OPENWEATHER_API_KEY=YOUR_KEY
-```
+Update or add the key → reload. For Vercel: set `VITE_OPENWEATHER_API_KEY` in Project Settings (Production + Preview) then redeploy.
 
-Then restart `npm run dev`. A missing or invalid key will show a banner + console warning. You can temporarily test via `?apiKey=YOUR_KEY` in the URL (development only) without rebuilding.
+## 🎨 Styling & Theming
 
-## 🎨 Tailwind CSS
-
-Project upgraded to Tailwind CSS v4+. Utilities and custom layers live in `src/style.css`; configuration resides in `tailwind.config.js` using the new streamlined format.
+- Tailwind CSS v4.1 (plugin-based) with dark mode root class
+- Early theme script prevents flash of incorrect theme
+- Glassmorphism + subtle gradients
+- Adaptive chart colors and dual‑axis precipitation overlay
 
 ## 📱 Browser Support
 
@@ -158,11 +176,13 @@ Project upgraded to Tailwind CSS v4+. Utilities and custom layers live in `src/s
 
 This project is open source and available under the [MIT License](LICENSE).
 
-## This project demonstrates:
+## ✅ Demonstrated Competencies
 
-- **Technical Skills**: Vue.js, modern JavaScript, API integration
-- **Attention to Detail**: Error handling, loading states, responsive design
-- **Cultural Awareness**: Multilingual support for international teams
-- **Professional Approach**: Clean code, documentation, best practices
+- Component architecture & Composition API patterns
+- i18n with reactive refetch & locale persistence
+- Advanced chart integration with performance guards
+- Resilient API layer + structured error taxonomy
+- Runtime configuration & key management strategies
+- UX polish: skeletons, theming, accessibility considerations
 
-Perfect for showcasing full-stack development capabilities in 2-3 minutes!
+Ideal for quickly showcasing modern front-end engineering practices.
