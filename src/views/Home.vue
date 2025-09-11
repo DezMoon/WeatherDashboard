@@ -1,5 +1,22 @@
 <template>
   <div class="max-w-4xl mx-auto space-y-6">
+    <!-- API Key Diagnostic Banner -->
+    <div
+      v-if="apiKeyMissing && !error"
+      class="glass p-4 border border-yellow-400/40 text-yellow-200 text-sm"
+    >
+      <p class="font-semibold mb-1">{{ $t("errors.apiKeyInvalid") }}</p>
+      <p>{{ $t("errors.apiKeyHelp") }}</p>
+      <ol class="list-decimal list-inside mt-2 space-y-1">
+        <li>{{ $t("errors.step1") }}</li>
+        <li>{{ $t("errors.step2") }}</li>
+        <li>{{ $t("errors.step3") }}</li>
+      </ol>
+      <p class="mt-2 opacity-80">
+        Add ?apiKey=YOUR_KEY to the URL temporarily to debug without rebuilding
+        (dev only).
+      </p>
+    </div>
     <!-- Search Bar -->
     <SearchBar
       @search="handleSearch"
@@ -11,12 +28,36 @@
     <div v-if="error" class="glass p-4">
       <div class="text-red-300 text-center">
         <p class="font-medium">{{ getErrorMessage(error) }}</p>
+        <div
+          v-if="error === 'API_KEY_INVALID'"
+          class="mt-3 text-sm text-red-200"
+        >
+          <p>{{ $t("errors.apiKeyHelp") }}</p>
+          <ol class="list-decimal list-inside mt-2 text-left max-w-md mx-auto">
+            <li>{{ $t("errors.step1") }}</li>
+            <li>{{ $t("errors.step2") }}</li>
+            <li>{{ $t("errors.step3") }}</li>
+          </ol>
+        </div>
       </div>
     </div>
 
     <!-- Current Weather -->
+    <div
+      v-if="isLoading && !currentWeather"
+      class="glass p-6 animate-pulse space-y-4"
+    >
+      <div class="h-4 bg-white/20 rounded w-1/3"></div>
+      <div class="h-8 bg-white/10 rounded"></div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="h-16 bg-white/10 rounded"></div>
+        <div class="h-16 bg-white/10 rounded"></div>
+        <div class="h-16 bg-white/10 rounded"></div>
+        <div class="h-16 bg-white/10 rounded"></div>
+      </div>
+    </div>
     <WeatherCard
-      v-if="currentWeather && !error"
+      v-else-if="currentWeather && !error"
       :weather-data="currentWeather"
     />
 
@@ -32,26 +73,35 @@
       v-if="forecast.length > 0 && !error"
       :forecast-data="forecast"
     />
+
+    <!-- Hourly Chart -->
+    <HourlyChart v-if="hourly.length && !error" :hourly="hourly" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import SearchBar from "../components/SearchBar.vue";
 import WeatherCard from "../components/WeatherCard.vue";
 import ForecastCard from "../components/ForecastCard.vue";
 import EnhancedWeatherCard from "../components/EnhancedWeatherCard.vue";
+import HourlyChart from "../components/HourlyChart.vue";
 import weatherService from "../services/weatherService";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const isLoading = ref(false);
 const currentWeather = ref(null);
 const forecast = ref([]);
 const weatherAlerts = ref([]);
+const hourly = ref([]);
 const error = ref(null);
 const lastCity = ref(localStorage.getItem("weather:lastCity") || "Berlin");
+const apiKeyMissing = ref(
+  !import.meta?.env?.VITE_OPENWEATHER_API_KEY &&
+    !new URL(window.location.href).searchParams.get("apiKey")
+);
 
 // Simple in-memory cache keyed by city for current session
 const cache = new Map();
@@ -119,6 +169,12 @@ const handleSearch = async (city) => {
       weatherAlerts.value = [];
     }
 
+    // Hourly forecast (non-blocking)
+    weatherService
+      .getHourlyForecast(city, 24)
+      .then((h) => (hourly.value = h))
+      .catch(() => (hourly.value = []));
+
     cache.set(lastCity.value, {
       currentWeather: currentWeather.value,
       forecast: forecast.value,
@@ -160,6 +216,11 @@ const handleCurrentLocation = async () => {
     } catch (alertError) {
       weatherAlerts.value = [];
     }
+
+    weatherService
+      .getHourlyForecast(weatherData.name, 24)
+      .then((h) => (hourly.value = h))
+      .catch(() => (hourly.value = []));
   } catch (err) {
     error.value = err.message;
     currentWeather.value = null;
@@ -194,11 +255,13 @@ const getErrorMessage = (errorCode) => {
     case "NETWORK_ERROR":
       return t("errors.networkError");
     case "API_KEY_INVALID":
-      return "Invalid API key. Please check your OpenWeatherMap API key.";
+      return t("errors.apiKeyInvalid");
     case "LOCATION_ACCESS_DENIED":
-      return "Location access denied. Please search for a city manually.";
+      return t("errors.locationAccessDenied");
     case "GEOLOCATION_NOT_SUPPORTED":
-      return "Geolocation is not supported by this browser.";
+      return t("errors.geolocationNotSupported");
+    case "BAD_REQUEST":
+      return t("errors.badRequest");
     default:
       return t("errors.generalError");
   }
@@ -212,4 +275,14 @@ onMounted(() => {
     handleSearch(lastCity.value);
   }
 });
+
+// When language changes, refetch current weather & forecast to get localized description text
+watch(
+  () => locale.value,
+  (newVal, oldVal) => {
+    if (newVal !== oldVal && lastCity.value) {
+      handleSearch(lastCity.value);
+    }
+  }
+);
 </script>

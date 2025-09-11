@@ -30,7 +30,15 @@
   "errors": {
     "cityNotFound": "Stadt nicht gefunden. Bitte erneut versuchen.",
     "networkError": "Wetterdaten können nicht abgerufen werden. Bitte Verbindung prüfen.",
-    "generalError": "Etwas ist schiefgelaufen. Bitte erneut versuchen."
+    "generalError": "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
+    "apiKeyInvalid": "API-Schlüssel ungültig oder fehlt. Setze VITE_OPENWEATHER_API_KEY in .env.",
+    "badRequest": "Fehlerhafte Anfrage an den Wetterdienst.",
+    "locationAccessDenied": "Standortzugriff verweigert. Bitte Stadt manuell suchen.",
+    "geolocationNotSupported": "Geolokalisierung wird von diesem Browser nicht unterstützt.",
+    "apiKeyHelp": "So beheben Sie dieses Problem:",
+    "step1": "Kostenlosen API-Schlüssel von openweathermap.org holen",
+    "step2": ".env-Datei im Projektordner erstellen",
+    "step3": "Hinzufügen: VITE_OPENWEATHER_API_KEY=ihr_schluessel_hier"
   },
   "language": {
     "english": "Englisch",

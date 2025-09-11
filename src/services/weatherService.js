@@ -1,20 +1,56 @@
 import axios from "axios";
 
-// Prefer Vite environment variable; no Node `process.env` in browser build.
-// Create a `.env` file with VITE_OPENWEATHER_API_KEY=your_key
-const API_KEY =
-  (import.meta &&
-    import.meta.env &&
-    import.meta.env.VITE_OPENWEATHER_API_KEY) ||
-  "65f5e14d2eb8fc35b93a9723d8b17c50"; // fallback (replace with your real key)
+// Centralized dynamic API key retrieval so changes (or debugging overrides) reflect without rebuild.
+// Supports temporary override via URL query param ?apiKey= for local debugging ONLY (not persisted).
+function _resolveApiKey() {
+  // 1. URL override (debug only)
+  try {
+    const urlOverride = new URL(window.location.href).searchParams.get(
+      "apiKey"
+    );
+    if (urlOverride) return urlOverride.trim();
+  } catch (_) {}
+  // 2. Vite env variable
+  try {
+    if (typeof import.meta === "object" && "env" in import.meta) {
+      if (import.meta.env?.VITE_OPENWEATHER_API_KEY) {
+        return import.meta.env.VITE_OPENWEATHER_API_KEY;
+      }
+    }
+  } catch (_) {}
+  // 3. Nothing found
+  return undefined;
+}
+
+function _logMissingKeyOnce() {
+  const k = _resolveApiKey();
+  if (!k && !window.__WEATHER_KEY_WARNED__) {
+    window.__WEATHER_KEY_WARNED__ = true; // avoid noisy repeats
+    // eslint-disable-next-line no-console
+    console.warn(
+      "[weatherService] Missing VITE_OPENWEATHER_API_KEY. Create .env with VITE_OPENWEATHER_API_KEY=YOUR_KEY then restart dev server (stop & run npm run dev)."
+    );
+  }
+}
+_logMissingKeyOnce();
 
 const BASE_URL = "https://api.openweathermap.org/data/2.5"; // still used for legacy fallback
 const ONE_CALL_URL = "https://api.openweathermap.org/data/3.0/onecall";
 const GEO_URL = "https://api.openweathermap.org/geo/1.0";
 
 class WeatherService {
+  // Check if API key is available before making requests
+  _validateApiKey() {
+    const k = _resolveApiKey();
+    if (!k || k.trim() === "") {
+      throw new Error("API_KEY_INVALID");
+    }
+  }
+
   // Get coordinates for a city name using Geocoding API (preferred)
   async getCityCoordinates(city) {
+    this._validateApiKey();
+    const API_KEY = _resolveApiKey();
     const trimmed = (city || "").trim();
     if (!trimmed) throw new Error("CITY_NOT_FOUND");
     try {
@@ -68,6 +104,14 @@ class WeatherService {
 
   // Get comprehensive weather data using One Call API 3.0
   async getWeatherData(lat, lon) {
+    this._validateApiKey();
+    const API_KEY = _resolveApiKey();
+    // Determine current UI language (default to 'en') for localized weather descriptions
+    let lang = "en";
+    try {
+      const stored = localStorage.getItem("weather-app-locale");
+      if (stored) lang = stored.split("-")[0];
+    } catch (_) {}
     try {
       const response = await axios.get(ONE_CALL_URL, {
         params: {
@@ -75,6 +119,7 @@ class WeatherService {
           lon,
           appid: API_KEY,
           units: "metric",
+          lang,
           exclude: "minutely", // reduce payload
         },
       });
@@ -166,6 +211,7 @@ class WeatherService {
           try {
             const { latitude, longitude } = position.coords;
             const weatherData = await this.getWeatherData(latitude, longitude);
+            const API_KEY = _resolveApiKey();
 
             // Get city name from reverse geocoding
             // Reverse geocoding to get city/country name

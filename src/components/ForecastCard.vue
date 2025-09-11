@@ -78,8 +78,13 @@ const getDayName = (timestamp) => {
 
   // Return day name based on current language
   const options = { weekday: "short" };
-  const lang = locale.value === "de" ? "de-DE" : "en-US";
-
-  return date.toLocaleDateString(lang, options);
+  try {
+    return date.toLocaleDateString(
+      locale.value === "de" ? "de-DE" : "en-US",
+      options
+    );
+  } catch (_) {
+    return date.toDateString();
+  }
 };
 </script>

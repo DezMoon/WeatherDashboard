@@ -1,20 +1,21 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tailwind v4+ compiled utilities – custom layers remain valid */
 
 @layer base {
   body {
-    @apply bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 min-h-screen;
+    @apply bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 min-h-screen text-gray-900 dark:text-gray-100 transition-colors;
   }
 }
 
 @layer components {
   .glass {
-    @apply backdrop-blur-sm bg-white/10 border border-white/20 rounded-lg shadow-lg;
+    @apply backdrop-blur-sm bg-white/10 dark:bg-white/5 border border-white/20 dark:border-white/10 rounded-lg shadow-lg;
   }
 
   .weather-icon {
-    @apply text-6xl filter drop-shadow-lg;
+    @apply text-6xl filter drop-shadow-lg text-white dark:text-gray-200;
   }
 
   .loading-spinner {
@@ -22,7 +23,7 @@
   }
 
   .skeleton {
-    @apply animate-pulse bg-white/20 rounded;
+    @apply animate-pulse bg-white/30 dark:bg-white/10 rounded;
   }
   .fade-in {
     animation: fade-in 0.6s ease;

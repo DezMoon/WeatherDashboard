@@ -30,7 +30,15 @@
   "errors": {
     "cityNotFound": "City not found. Please try again.",
     "networkError": "Unable to fetch weather data. Please check your connection.",
-    "generalError": "Something went wrong. Please try again."
+    "generalError": "Something went wrong. Please try again.",
+    "apiKeyInvalid": "API key invalid or missing. Set VITE_OPENWEATHER_API_KEY in .env.",
+    "badRequest": "Bad request to weather service.",
+    "locationAccessDenied": "Location access denied. Please search manually.",
+    "geolocationNotSupported": "Geolocation not supported by this browser.",
+    "apiKeyHelp": "To fix this issue:",
+    "step1": "Get a free API key from openweathermap.org",
+    "step2": "Create a .env file in project root",
+    "step3": "Add: VITE_OPENWEATHER_API_KEY=your_key_here"
   },
   "language": {
     "english": "English",

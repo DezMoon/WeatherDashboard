@@ -8,15 +8,15 @@ import "./style.css";
 import en from "./locales/en.json";
 import de from "./locales/de.json";
 
+// Restore saved locale (defaults to en)
+const storedLocale = localStorage.getItem("weather-app-locale") || "en";
+
 // Create i18n instance
 const i18n = createI18n({
   legacy: false,
-  locale: "en", // default locale
+  locale: storedLocale,
   fallbackLocale: "en",
-  messages: {
-    en,
-    de,
-  },
+  messages: { en, de },
 });
 
 const app = createApp(App);

@@ -1,6 +1,5 @@
-/** @type {import('tailwindcss').Config} */
+// Tailwind CSS v4+ uses the new "content" key directly; minimal config
 export default {
-  content: ["./index.html", "./src/**/*.{vue,js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
@@ -14,5 +13,4 @@ export default {
       },
     },
   },
-  plugins: [],
 };

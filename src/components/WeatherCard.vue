@@ -19,7 +19,7 @@
         </span>
         <div class="text-left">
           <p class="text-3xl font-bold text-white">
-            {{ Math.round(weatherData.main.temp) }}{{ $t("units.celsius") }}
+            {{ displayTemp(weatherData.main.temp) }}{{ tempUnitSymbol }}
           </p>
           <p class="text-white/80 capitalize">
             {{ weatherData.weather[0].description }}
@@ -34,7 +34,7 @@
       <div class="text-center p-3 bg-white/10 rounded-lg backdrop-blur-sm">
         <p class="text-white/70 text-sm">{{ $t("weather.feelsLike") }}</p>
         <p class="text-white font-semibold text-lg">
-          {{ Math.round(weatherData.main.feels_like) }}{{ $t("units.celsius") }}
+          {{ displayTemp(weatherData.main.feels_like) }}{{ tempUnitSymbol }}
         </p>
       </div>
 
@@ -50,7 +50,7 @@
       <div class="text-center p-3 bg-white/10 rounded-lg backdrop-blur-sm">
         <p class="text-white/70 text-sm">{{ $t("weather.windSpeed") }}</p>
         <p class="text-white font-semibold text-lg">
-          {{ Math.round(weatherData.wind.speed * 3.6) }} {{ $t("units.kmh") }}
+          {{ displayWind(weatherData.wind.speed) }} {{ windUnitLabel }}
         </p>
       </div>
 
@@ -85,7 +85,7 @@
 <script setup>
 import weatherService from "../services/weatherService";
 import { getWeatherNarrative } from "../services/aiService";
-import { watch, ref } from "vue";
+import { watch, ref, onMounted, onBeforeUnmount, computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 const props = defineProps({
@@ -95,8 +95,22 @@ const props = defineProps({
   },
 });
 
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const narrative = ref("");
+const unitSystem = ref(localStorage.getItem("weather:units") || "metric");
+
+const updateUnits = (e) => {
+  unitSystem.value =
+    e?.detail || localStorage.getItem("weather:units") || "metric";
+};
+
+onMounted(() => {
+  window.addEventListener("weather:units-updated", updateUnits);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("weather:units-updated", updateUnits);
+});
 
 const buildNarrative = () => {
   narrative.value = getWeatherNarrative(props.weatherData, locale.value);
@@ -134,4 +148,25 @@ const getWindDirection = (degrees) => {
   const index = Math.round(degrees / 22.5) % 16;
   return directions[index];
 };
+
+const tempUnitSymbol = computed(() =>
+  unitSystem.value === "metric" ? "°C" : "°F"
+);
+
+const displayTemp = (celsiusValue) => {
+  if (unitSystem.value === "metric") return Math.round(celsiusValue);
+  return Math.round((celsiusValue * 9) / 5 + 32);
+};
+
+const displayWind = (msValue) => {
+  if (unitSystem.value === "metric") {
+    return Math.round(msValue * 3.6); // km/h
+  }
+  // mph
+  return Math.round(msValue * 2.237);
+};
+
+const windUnitLabel = computed(() =>
+  unitSystem.value === "metric" ? t("units.kmh") : t("units.mph")
+);
 </script>

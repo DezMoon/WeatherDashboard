@@ -130,7 +130,7 @@
 import { useI18n } from "vue-i18n";
 import weatherService from "../services/weatherService";
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 const props = defineProps({
   weatherData: {
@@ -148,18 +148,31 @@ const getUVDescription = (uvIndex) => {
 };
 
 const formatTime = (timestamp) => {
-  return new Date(timestamp * 1000).toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const d = new Date(timestamp * 1000);
+  const loc = locale.value === "de" ? "de-DE" : "en-US";
+  try {
+    return d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
+  } catch (_) {
+    return (
+      d.getHours().toString().padStart(2, "0") +
+      ":" +
+      d.getMinutes().toString().padStart(2, "0")
+    );
+  }
 };
 
 const formatDateTime = (timestamp) => {
-  return new Date(timestamp * 1000).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const d = new Date(timestamp * 1000);
+  const loc = locale.value === "de" ? "de-DE" : "en-US";
+  try {
+    return d.toLocaleString(loc, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch (_) {
+    return d.toISOString();
+  }
 };
 </script>

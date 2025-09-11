@@ -45,8 +45,9 @@ Perfect for presenting technical capabilities in interviews or client meetings.
 3. **Get OpenWeatherMap API Key**
 
    - Sign up at [OpenWeatherMap](https://openweathermap.org/api)
-   - Get your free API key
-   - Replace the API key in `src/services/weatherService.js`
+   - Copy `.env.example` to `.env`
+   - Add your key: `VITE_OPENWEATHER_API_KEY=YOUR_KEY`
+   - Restart the dev server after adding the file
 
 4. **Run the development server**
 
@@ -55,6 +56,7 @@ Perfect for presenting technical capabilities in interviews or client meetings.
    ```
 
 5. **Build for production**
+
    ```bash
    npm run build
    ```
@@ -68,7 +70,7 @@ Perfect for presenting technical capabilities in interviews or client meetings.
 
 ## 🏗️ Project Structure
 
-```
+```text
 src/
 ├── components/
 │   ├── SearchBar.vue      # Search input and location button
@@ -125,13 +127,17 @@ src/
 
 ## 🌐 API Configuration
 
-The project uses OpenWeatherMap API. To use your own API key:
+The project uses OpenWeatherMap API. Create a `.env` file (see `.env.example`) containing:
 
-1. Open `src/services/weatherService.js`
-2. Replace the `API_KEY` constant with your key:
-   ```javascript
-   const API_KEY = "your-api-key-here";
-   ```
+```bash
+VITE_OPENWEATHER_API_KEY=YOUR_KEY
+```
+
+Then restart `npm run dev`. A missing or invalid key will show a banner + console warning. You can temporarily test via `?apiKey=YOUR_KEY` in the URL (development only) without rebuilding.
+
+## 🎨 Tailwind CSS
+
+Project upgraded to Tailwind CSS v4+. Utilities and custom layers live in `src/style.css`; configuration resides in `tailwind.config.js` using the new streamlined format.
 
 ## 📱 Browser Support
 
